@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who's on the line? · Call simulator</title>
+<meta name="claude:search" content="A phone-call simulator for logistics dispatchers. Sign in with a name and work email, take four incoming calls from unknown callers, answer by picking a reply or typing your own, get coaching hints, guess the caller type, and download a bonus field guide at the end. Dark smartphone call screen with a mood meter.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0e;--card:#16181b;--card2:#22252a;--line:#30343b;--ink:#f4f3ef;--mut:#8e939b;--green:#30d158;--gd:#12301c;--red:#e5484d;--rd:#3a1517;--amber:#f5a524;--cyan:#3dc2d8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#16301f 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.05;margin:0;text-transform:uppercase}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 20px;font-weight:700;color:inherit}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.04em}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.phone{position:relative;background:#0f1012;border:1px solid var(--line);border-radius:44px;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.5);min-height:760px;display:flex;flex-direction:column;max-width:420px;width:100%;margin:0 auto}
+.screen{flex:1;background:var(--card);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.status{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 6px;color:var(--mut)}
+.island{width:96px;height:26px;border-radius:20px;background:#000}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font:700 60px Oswald;background:var(--card2);border:2px solid var(--green);margin:22px auto;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(48,209,88,.45)}70%{box-shadow:0 0 0 28px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.round{width:68px;height:68px;border-radius:50%;padding:0;font-size:26px;display:inline-grid;place-items:center}
+.acc{background:var(--green);color:#0b0c0e}.dec{background:var(--red);color:#fff}
+.field{width:100%;text-align:left;margin-top:12px}
+.field label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.field input{width:100%;font:16px "Public Sans";padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+.go{background:var(--green);color:#0b0c0e;width:100%;margin-top:18px}
+.ghost{background:var(--card2)}
+.err{color:#ff8a8d;font-size:14px;min-height:20px;margin-top:8px}
+</style>
+<div class="wrap">
+<div class="phone" aria-live="polite">
+  <div class="screen">
+    <div class="status"><span class="mono" id="clock">9:41</span><span class="island"></span><span class="mono">5G ●●●● 100%</span></div>
+    <div class="view" id="view"></div>
+  </div>
+</div>
+
+<style>
+aside{display:grid;gap:16px}
+aside h1{font-size:clamp(34px,5vw,52px)}
+aside p{color:var(--mut);margin:8px 0 0;max-width:52ch}
+.calls{display:grid;gap:10px}
+.cl{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.cl .av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 18px Oswald;background:var(--card2);color:var(--mut)}
+.cl b{display:block}
+.cl small{color:var(--mut)}
+.cl .sc{margin-left:auto;font:700 22px Oswald}
+.bonus{background:var(--green);color:#0b0c0e;border-radius:22px;padding:18px 20px}
+.bonus h2{font-size:28px}
+.bonus p{color:#0b0c0e;opacity:.8}
+.bonus a{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 20px;border-radius:999px;background:#0b0c0e;color:var(--green);font-weight:700;text-decoration:none}
+.note{font-size:13px;color:var(--mut)}
+</style>
+<aside>
+  <div>
+    <p class="mono" style="color:var(--green);margin:0">● DISPATCH SIMULATOR · 4 CALLS</p>
+    <h1>Who's on the line?</h1>
+    <p>Your phone will ring four times. You don't know who's calling until you pick up. Answer by choosing a reply or typing your own, keep the caller on the road, then guess who it was.</p>
+  </div>
+  <div class="calls" id="calls"></div>
+  <div id="bonus"></div>
+  <p class="note" id="who"></p>
+</aside>
+</div>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:8px 18px 10px;border-bottom:1px solid var(--line)}
+.top .av{width:40px;height:40px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font:700 18px Oswald}
+.top .t{flex:1}
+.top b{display:block;font-size:16px}
+.top small{color:var(--mut);font-family:"JetBrains Mono";font-size:11px}
+.mood{width:70px}
+.mood .tr{height:6px;border-radius:6px;background:var(--card2);overflow:hidden}
+.mood .f{height:100%;transition:width .5s,background .5s}
+.mood small{display:block;text-align:right;font-size:10px}
+.card{margin:10px 14px 0;background:var(--card2);border-radius:16px;padding:10px 12px;font-size:13.5px;animation:pop .4s}
+.card b{font-family:"JetBrains Mono";font-size:11px;color:var(--green);display:block;margin-bottom:2px}
+.log{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:330px}
+.m{max-width:85%;padding:9px 12px;border-radius:16px;font-size:14.5px;animation:pop .3s}
+.m small{display:block;font:700 10px "JetBrains Mono";color:var(--mut);margin-bottom:1px}
+.th{align-self:flex-start;background:var(--card2);border-bottom-left-radius:5px}
+.me{align-self:flex-end;background:var(--gd);border-bottom-right-radius:5px}
+.coach{align-self:stretch;border:1.5px solid var(--amber);background:#2a2110;border-radius:14px;padding:9px 12px;font-size:13.5px;animation:pop .35s}
+.coach small{display:block;font:700 10px "JetBrains Mono";color:var(--amber);margin-bottom:2px}
+.coach i{display:block;margin-top:5px;font-style:normal;color:#ffe3a8}
+.sys{align-self:center;color:var(--mut);font-size:12.5px}
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.ans{padding:10px 14px 14px;border-top:1px solid var(--line);display:grid;gap:7px}
+.opt{text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-weight:500;font-size:14px;line-height:1.35}
+.opt:hover{border-color:var(--green)}
+.own{display:flex;gap:6px}
+.own input{flex:1;font:15px "Public Sans";padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:#0f1012;color:var(--ink)}
+.own button{background:var(--green);color:#0b0c0e;padding:0 14px}
+.row{display:flex;gap:8px;justify-content:space-between}
+.small{min-height:36px;font-size:13px;padding:0 14px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:14px}
+.types button{border-radius:16px;min-height:64px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;line-height:1.1}
+.types b{font:700 22px Oswald}
+.big{font:700 64px/1 Oswald;color:var(--green)}
+.list{text-align:left;width:100%;font-size:14px;margin-top:10px}
+.list li{margin-bottom:4px}
+</style>
+
+<script>
+{
+/* ===== SETTINGS ===== */
+const SCRIPT_URL = "";            // paste your Google Apps Script web app URL here
+const BONUS_PDF  = "bonus/Difficult-Calls-Field-Guide.pdf";
+
+const TYPES={U:{n:"Unhappy",c:"var(--amber)",need:"Hear it → details → solution"},A:{n:"Abusive",c:"var(--red)",need:"Find the level → hold the line"},I:{n:"Irritating",c:"var(--cyan)",need:"Set the plan → call first"}};
+const BAD=/calm down|not my (problem|load|department|job)|company policy|it'?s policy|why are you (screaming|shouting|yelling|talking)|recording|yesterday you|you should have|you should('ve)? (update|call|check)|are you there( yet)?\??$|are you at the place|stupid|idiot|shut up|report you|fire me|whatever|we have (100|a hundred|many|so many) drivers|i told you|pick up the phone|calm yourself|don'?t (shout|yell)/i;
+
+/* Each step: caller line, options [text, points 0-2, mood change, caller reaction, coach tip], good = regex for a strong typed reply, mid = reaction to an ok typed reply */
+const CALLS=[
+{id:"c1",type:"U",who:"Broker",dir:"in",
+ card:"Load 4471 · Columbus OH → Nashville TN · driver Mike Romero, truck 218 · booked yesterday.",
+ mood:65,
+ steps:[
+  {say:"Hi, broker on load 4471. Is the driver Mike R. yours? Because if I can't verify him, I'm pulling you off this load.",
+   good:/understand|sure|check|verify|confirm|spell|load number|name/i, mid:"Okay… so can you check or not?",
+   o:[["I understand, you need to be sure who's on your load. Let me check right now. Can you spell the driver's name?",2,-15,"Finally. R-O-M-E-R-O. Load 4471."],
+      ["Sir, we have over a hundred drivers, I can't know every name.",0,20,"So you don't even know who's hauling my freight? That's exactly how fraud happens.","Exit 05 · We add fuel. “Not my problem” turns a worry into a threat. Acknowledge the worry first."],
+      ["Calm down, nobody is pulling anything. Give me a minute.",0,15,"Don't tell me to calm down. I asked a simple question.","Exit 01 · Parent → Child. “Calm down” talks down. Name his worry instead."]]},
+  {say:"Romero. Mike Romero. Columbus to Nashville. Is he yours or not?",
+   good:/minute|min|call (the )?driver|check|confirm|truck/i, mid:"Okay. And how long will that take?",
+   o:[["Thank you. I see load 4471. Give me two minutes to call the driver and confirm his truck number. I'll stay on the line.",2,-10,"Okay. Two minutes. I'm holding."],
+      ["Okay, hold on. (You put him on mute without a word.)",0,15,"(30 seconds of silence) Hello? Are you still there?","Exit 04 · Silence. Say what you're doing and for how long: “Give me two minutes, I'll stay on the line.”"],
+      ["Load 4471: pickup Columbus 8 am, delivery Nashville, 380 miles, 22 pallets, rate 1,450, driver has 9 hours left…",1,5,"I didn't ask for all that. I asked about the driver.","Exit 02 · Information overload. Answer the question he asked."]]},
+  {say:"So? What did the driver say?",
+   good:/confirm|ours|truck 218|send|email|license|proof/i, mid:"Okay. Can I get that in writing?",
+   o:[["Confirmed: Mike Romero is our driver, truck 218. I'll email you his license and truck info right now so you have it in writing.",2,-20,"Good. That's all I needed. Send it over."],
+      ["He's ours, I told you it was fine.",1,5,"You didn't tell me anything. Send me something in writing.","Facts are right, tone is not. Skip “I told you” and give the proof he needs."],
+      ["He didn't pick up yet. I'll let you know at some point.",0,15,"“At some point”? I have a truck at my shipper right now!","Exit 04 · Give a time and keep it: “I'll call you back in 10 minutes, even if he doesn't answer.”"]]},
+  {say:"Okay. And next time, can someone just answer this kind of question fast?",
+   good:/sorry|apolog|direct|call me|thank/i, mid:"Okay. Thanks. Bye.",
+   o:[["Absolutely. Sorry it took a while today. Here's my direct line, call me first next time.",2,-15,"Appreciate it. Thanks."],
+      ["We're always fast, today was just busy.",0,10,"Right. Busy. Whatever.","Defending ourselves adds fuel. A short apology and a next step close the call well."],
+      ["Sure.",1,0,"Okay. Bye.","Fine, but a short apology and your direct line would leave him with a better feeling."]]}]},
+
+{id:"c2",type:"I",who:"Broker",dir:"in",
+ card:"Load at pickup in Dallas · driver wants $50 to help load 4 aluminum doors · shipper closes at 3:00 · this broker has called 3 times, no decision yet.",
+ mood:60,
+ steps:[
+  {say:"Hi, it's me again, about Dallas. Is the truck moving? Your driver still wants fifty dollars? It's four aluminum doors. I've called three times now.",
+   good:/sorry|i'?ll (handle|take)|myself|own|my name|i'?m taking/i, mid:"Okay… but every time someone says ten minutes.",
+   o:[["I'm sorry you've had to call again. I'm taking this over myself, so you'll get one answer, from me.",2,-15,"Okay… good. Because every time someone says ten minutes."],
+      ["We're working on it.",0,10,"That's what the last person said.","Vague answers keep the loop going. Own it: “I'm taking this over myself.”"],
+      ["That's not my load, let me transfer you.",0,20,"Transfer?! That's the fourth person!","Exit 05 · “Not my load” is fuel. Whoever picks up owns the call."]]},
+  {say:"So does he load or not? And the shipper closes at 3. And my customer keeps asking. And last time someone—",
+   good:/(so|let me) (make sure|confirm|repeat)|right\?|correct\?|\$?50.*(3|three)|doors/i, mid:"Yes… but what happens now?",
+   o:[["Let me make sure I have it: driver at pickup in Dallas, wants $50 to help load four doors, shipper closes at 3. Right?",2,-10,"Yes. Exactly. That's it."],
+      ["Sir, please, one thing at a time, you're talking too much.",0,15,"I'm talking too much? I've been waiting all morning!","Exit 01 · Don't scold. Repeat the key facts back so he hears you've got it."],
+      ["Okay, okay, okay.",1,5,"Okay what? Is he loading?","He needs proof you got it. Repeat the key facts back."]]},
+  {say:"So what happens now?",
+   good:/(by|at|before) \d|\d:\d\d|i'?ll call you|you don'?t need to call/i, mid:"When? I need a time.",
+   o:[["I'll talk to the driver now and call you by 2:15 with a yes or no on the $50. You don't need to call us, I'll call you.",2,-20,"2:15. Okay. I'll wait for your call."],
+      ["I'll call you back soon.",0,10,"Soon? Last time “soon” was two hours.","Give a time and keep it. “By 2:15”, not “soon”."],
+      ["Just pay the 50 and it's done.",1,5,"Maybe, but I need it confirmed and on the rate con.","Could work, but he needs a plan and a time, not just a demand."]]},
+  {say:"(2:10 pm. You call him back.) Hello?",
+   good:/promised|as (i )?said|agreed|loading|rate con|update/i, mid:"Okay… thanks for calling.",
+   o:[["Hi, it's dispatch, as promised. The driver agreed: loading now for $50. I'll send the updated rate con in 5 minutes.",2,-20,"Wow, before 2:15. Thank you, really."],
+      ["(You don't call. You wait for him to call you.)",0,25,"(2:40, he calls) You said 2:15!","The promise is what stops the loop. Call first, even with no news."],
+      ["Hi, no news yet, the driver isn't answering. I'll try again and call you at 2:45.",1,0,"Okay… at least you called.","Good: you called first. Next time push for the answer before the time you gave."]]}]},
+
+{id:"c3",type:"A",who:"Driver",dir:"in",
+ card:"You need: the driver's ETA for tomorrow's pickup in Joliet. He declined your first call. You called straight back.",
+ mood:85,
+ steps:[
+  {say:"WHAT?! I declined you, why you call me again?! Are you stupid or what?",
+   good:/quick|just need|eta|what time|tomorrow/i, mid:"What do you want?!",
+   o:[["I hear you're busy. I'll be quick: I just need your ETA for tomorrow's pickup.",2,-10,"I'm driving! You people never leave me alone. Useless!"],
+      ["Why are you talking to me like that? I'm just doing my job!",0,20,"Your job is to annoy me! Idiot!","Exit 05 · Arguing back feeds the fire. Don't defend yourself. Keep it short and about the load."],
+      ["Don't you dare call me stupid. You work with us, remember?",0,20,"So what? Fire me then! Shut up!","Exit 01 · Parent → Child. A lecture invites more insults. Set a calm boundary instead."]]},
+  {say:"You call me ten times a day! You're useless, all of you!",
+   good:/stop (the )?(insult|language|swear)|need you to stop|without (the )?insult/i, mid:"Whatever! What do you want?",
+   o:[["I want to help you, but I need you to stop the insults. What time will you be in Joliet tomorrow?",2,-15,"…Fine. Whatever. Why do you need it?"],
+      ["(Say nothing and let him shout.)",0,10,"Hello?! Now you don't talk? Useless!","Don't absorb abuse in silence. Strike 1: ask him to stop the language, calmly."],
+      ["If you keep talking like that, I'll report you to safety.",1,5,"Go ahead, report me! I don't care!","A threat starts a fight. Strike 1 is a request: “I need you to stop the insults.”"]]},
+  {say:"Why do you need it?! You think I'm stupid? I said I'd be there!",
+   good:/broker|appointment|end (this|the) call|leave you alone|just the time/i, mid:"…7:30. Okay?",
+   o:[["The broker needs a time for the appointment. Give me the time and I'll leave you alone.",2,-10,"7:30. Happy?"],
+      ["I'm not calling you stupid. If the insults continue, I'll have to end this call.",2,-5,"…7:30. Okay? 7:30."],
+      ["Because you were late last week, that's why.",0,20,"Late?! It was the shipper! You know nothing! Idiot!","Exit 01 · Bringing up the past is a lecture. Stay on today's load."]]},
+  {say:"7:30. Now don't call me again today.",
+   good:/thank|text you|only if|drive safe/i, mid:"Bye.",
+   o:[["Thank you, 7:30 it is. I'll pass it to the broker and only text you if something changes.",2,-15,"…Okay. Text is better. Bye."],
+      ["Fine, but next time pick up the phone.",0,15,"Next time I block you! Bye!","You won the ETA, then threw it away with a lecture. End with thanks and a plan."],
+      ["Okay.",1,0,"Bye.","Short is good. A “thank you” and “I'll text if anything changes” would close it better."]]}]},
+
+{id:"c4",type:"U",who:"Driver",dir:"out",
+ card:"Your tracking is down. A broker is on the other line asking if the driver is at pickup. Pickup is open until 4:00. You speak first.",
+ mood:45,
+ steps:[
+  {say:"Hello?",
+   good:/(it'?s|this is) (dispatch|\w+ from)|tracking|broker is asking|quick (one|question)/i, mid:"Yeah? What's up?",
+   o:[["Hi, it's dispatch. Quick one: my tracking isn't showing your location and the broker is asking. How far out are you?",2,-15,"Oh. About 20 miles. I'll be there around 3:20."],
+      ["Yeah, are you at the place?",0,30,"No I'm not at the place! Why are you calling me like that? We got till 4!","Exit 01 · “Are you there yet?” sounds like checking on a kid. Reason first, then the question."],
+      ["Hello? Hello? Hello?",0,15,"Hello! What?! Why are you shouting?","Start with who you are and why you're calling."]]},
+  {say:"I already talked to the broker three times today. We got till 4.",
+   good:/(you'?re|you are) (right|on time|fine)|sorry|tracking (is )?down|only asking/i, mid:"So why are you calling me?",
+   o:[["You're right, you're on time. I'm only asking because my tracking is down. Sorry for the extra call.",2,-15,"Okay. Fine. Tracking, okay."],
+      ["Why are you screaming at me? I can send you the recording.",0,25,"Because YOU call me like that! Use your brain!","Exit 05 · Arguing about tone. Acknowledge that he's on time instead."],
+      ["The broker wants you there early, not at 4.",1,10,"Then he should've made an appointment!","True, but give it as information, after you acknowledge he's on time."]]},
+  {say:"So what do you need from me?",
+   good:/eta|what time|how (far|long)|3:?20|minutes/i, mid:"About 3:20.",
+   o:[["Just your ETA. Around 3:20? Perfect, I'll tell the broker.",2,-10,"Yes, 3:20. I'm 15 minutes out."],
+      ["Turn your tracking on, I can't see you.",1,5,"It is on! It's your system!","Don't blame his phone before you know. Ask for the ETA first."],
+      ["You should update us yourself so we don't have to call.",0,15,"I updated the broker three times!","Exit 01 · A lecture. Save process talk for a calm moment."]]},
+  {say:"Anything else?",
+   good:/thank|drive safe|that'?s (it|all)/i, mid:"Okay. Bye.",
+   o:[["No, that's it. Thanks, and drive safe.",2,-15,"Thanks. Bye."],
+      ["Next time just answer nicely.",0,20,"Next time don't call! Bye!","Never end with a lecture. Thank him and let him drive."],
+      ["Bye.",1,0,"Bye.","Fine. “Thank you, drive safe” leaves him in a better mood for tomorrow's call."]]}]}
+];
+
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+let S={user:null,results:{},cur:-1,step:0,log:[],mood:50,pts:0,path:[],phase:"login",hints:0,started:0};
+
+function store(){try{localStorage.setItem("wotl",JSON.stringify(S))}catch(_){} try{window.claude?.hot?.snapshot?.(()=>S)}catch(_){}}
+function load(){try{const d=JSON.parse(localStorage.getItem("wotl")||"null");if(d)S={...S,...d}}catch(_){}}
+
+function send(row){
+  if(!SCRIPT_URL) return;
+  try{fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(row)})}catch(_){}
+}
+
+/* ---------- side panel ---------- */
+function side(){
+  $("#calls").innerHTML=CALLS.map((c,i)=>{const r=S.results[c.id];const t=r?TYPES[c.type]:null;
+    return `<div class="cl"><span class="av" style="${t?`background:${t.c};color:#0b0c0e`:""}">${t?c.type:i+1}</span>
+      <div><b>${r?esc(t.n+" · "+c.who):"Call "+(i+1)+" · unknown caller"}</b><small>${r?"Guessed: "+esc(TYPES[r.guess]?.n||"–"):(i===S.cur?"on the line":"waiting")}</small></div>
+      <span class="sc" style="color:${r?"var(--green)":"var(--mut)"}">${r?r.score+"/"+r.max:"–"}</span></div>`}).join("");
+  const done=CALLS.every(c=>S.results[c.id]);
+  $("#bonus").innerHTML=done?`<div class="bonus"><p class="mono" style="margin:0">● SHIFT COMPLETE · BONUS UNLOCKED</p><h2>Difficult calls field guide</h2><p>Five exits, three callers, de-escalation moves and stress management. Save it and keep it by your desk.</p><a href="${BONUS_PDF}" download>Download the PDF</a></div>`:"";
+  $("#who").textContent=S.user?`Signed in as ${S.user.name} · ${S.user.email}`:"";
+}
+
+/* ---------- views ---------- */
+function vLogin(){
+  $("#view").innerHTML=`<div class="center"><div class="ring" style="animation:none">☎</div>
+   <h2 style="font-size:30px">Start your shift</h2><p class="note" style="margin:6px 0 4px">Your results are saved for your trainer.</p>
+   <form id="login" class="field" style="margin-top:6px" novalidate>
+     <div class="field"><label for="nm">Your name</label><input id="nm" autocomplete="name" required></div>
+     <div class="field"><label for="em">Work email</label><input id="em" type="email" autocomplete="email" required></div>
+     <button class="go" type="submit">Clock in</button><div class="err" id="er"></div></form></div>`;
+}
+function nextIndex(){return CALLS.findIndex(c=>!S.results[c.id])}
+function vIdle(){
+  const n=nextIndex();
+  if(n<0){$("#view").innerHTML=`<div class="center"><div class="big">${total()}</div><p class="mono">TOTAL POINTS</p><h2 style="font-size:28px;margin-top:10px">Shift complete</h2><p class="note">Your bonus guide is ready on the right. Want to practise again?</p><button class="ghost" id="reset" style="margin-top:14px">Start a new shift</button></div>`;return}
+  $("#view").innerHTML=`<div class="center"><p class="mono" style="color:var(--mut)">CALL ${n+1} OF 4</p><h2 style="font-size:30px;margin-top:6px">Waiting for calls…</h2><p class="note">Be ready. You don't know who's next.</p><button class="go" id="ready" style="margin-top:22px;width:auto">I'm ready</button></div>`;
+}
+function vRing(){
+  const c=CALLS[S.cur], out=c.dir==="out";
+  $("#view").innerHTML=`<div class="center"><p class="mono" style="color:var(--mut)">${out?"OUTGOING CALL":"INCOMING CALL"}</p>
+   <div class="ring">${out?"↗":"?"}</div><h2 style="font-size:28px">${out?"Calling the driver…":"Unknown caller"}</h2><p class="note">${out?"Your tracking is down. He picks up in a second.":"Broker? Driver? Shipper?"}</p>
+   <div style="display:flex;gap:60px;margin-top:40px">${out?`<div><button class="round acc" id="pick" aria-label="Start talking">✓</button><div class="note">Start</div></div>`:
+   `<div><button class="round dec" id="decline" aria-label="Decline">✕</button><div class="note">Decline</div></div><div><button class="round acc" id="pick" aria-label="Answer">✓</button><div class="note">Answer</div></div>`}</div></div>`;
+}
+function moodC(m){return m>70?"var(--red)":m>40?"var(--amber)":"var(--green)"}
+function vCall(){
+  const c=CALLS[S.cur], st=c.steps[S.step], over=S.phase!=="call";
+  $("#view").innerHTML=`<div class="top"><span class="av">?</span><div class="t"><b>${c.dir==="out"?"Driver":"Caller"}</b><small>${over?"CALL ENDED":"ON THE LINE · "+String(S.step+1)+"/4"}</small></div>
+    <div class="mood"><div class="tr"><div class="f" style="width:${Math.max(4,Math.min(100,S.mood))}%;background:${moodC(S.mood)}"></div></div><small style="color:${moodC(S.mood)}">${S.mood>70?"heated":S.mood>40?"tense":"calm"}</small></div></div>
+    <div class="card"><b>WHAT YOU KNOW</b>${esc(c.card)}</div>
+    <div class="log" id="log">${S.log.map(m=>m.k==="th"?`<div class="m th"><small>${c.dir==="out"?"DRIVER":"CALLER"}</small>${esc(m.t)}</div>`:m.k==="me"?`<div class="m me"><small>YOU</small>${esc(m.t)}</div>`:m.k==="coach"?`<div class="coach"><small>COACH</small>${esc(m.t)}${m.say?`<i>Try: “${esc(m.say)}”</i>`:""}</div>`:`<div class="sys">${esc(m.t)}</div>`).join("")}</div>
+    ${over?`<div class="ans"><button class="go" id="toGuess" style="margin:0">Who was on the line? →</button></div>`:
+    `<div class="ans">${shuffle(st.o.map((o,i)=>i)).map(i=>`<button class="opt" data-o="${i}">${esc(st.o[i][0])}</button>`).join("")}
+      <form class="own" id="ownf"><input id="own" placeholder="…or type your own reply" autocomplete="off"><button type="submit">Say</button></form>
+      <div class="row"><button class="ghost small" id="hint">Hint</button><button class="small dec" id="hang">Hang up</button></div></div>`}`;
+  const l=$("#log"); l.scrollTop=l.scrollHeight;
+}
+function vGuess(){
+  $("#view").innerHTML=`<div class="center"><p class="mono" style="color:var(--mut)">CALL ENDED · ${S.pts}/8 POINTS</p><h2 style="font-size:30px;margin-top:6px">Who was on the line?</h2><p class="note">Guess the caller type for a bonus point.</p>
+   <div class="types">${Object.entries(TYPES).map(([k,t])=>`<button data-g="${k}"><span><b style="color:${t.c}">${k}</b><br><small>${t.n}</small></span></button>`).join("")}</div></div>`;
+}
+function vDebrief(g){
+  const c=CALLS[S.cur], t=TYPES[c.type], r=S.results[c.id];
+  const tips=S.log.filter(m=>m.k==="coach"&&!m.goal).map(m=>m.t);
+  $("#view").innerHTML=`<div class="center" style="justify-content:flex-start;padding-top:28px"><div class="big">${r.score}/${r.max}</div>
+   <h2 style="font-size:26px;margin-top:8px">It was <span style="color:${t.c}">${t.n}</span> · ${c.who}</h2>
+   <p class="note">${g===c.type?"✓ Right guess, +1 point.":"Your guess: "+esc(TYPES[g].n)+". No bonus point."} This caller needs: <b style="color:var(--ink)">${t.need}</b></p>
+   <ul class="list">${tips.length?tips.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join(""):"<li>Clean call. You kept the caller on the road.</li>"}</ul>
+   <button class="go" id="nextCall">${nextIndex()<0?"See my results":"Next call"}</button></div>`;
+}
+function total(){return Object.values(S.results).reduce((a,r)=>a+r.score,0)}
+
+function render(){
+  side();
+  if(S.phase==="login") vLogin();
+  else if(S.phase==="idle") vIdle();
+  else if(S.phase==="ring") vRing();
+  else if(S.phase==="call"||S.phase==="ended") vCall();
+  else if(S.phase==="guess") vGuess();
+  else if(S.phase==="debrief") vDebrief(S.lastGuess);
+  store();
+}
+
+/* ---------- logic ---------- */
+function startCall(){
+  S.cur=nextIndex(); const c=CALLS[S.cur];
+  S.step=0;S.mood=c.mood;S.pts=0;S.path=[];S.hints=0;S.log=[];S.started=Date.now();S.phase="ring";render();
+}
+function pick(){
+  const c=CALLS[S.cur];
+  S.phase="call";
+  S.log=[{k:"sys",t:c.dir==="out"?"You dialled. He picks up.":"You picked up."}];
+  S.log.push({k:"th",t:c.steps[0].say});
+  render();
+}
+function reply(text,choice){
+  const c=CALLS[S.cur], st=c.steps[S.step];
+  let o;
+  if(choice!=null){o=st.o[choice];}
+  else{
+    const best=st.o.find(x=>x[1]===2), worst=st.o.find(x=>x[1]===0);
+    if(BAD.test(text)){const w=st.o.filter(x=>x[1]===0).find(x=>!/^\(/.test(x[3])&&!/^\(/.test(x[0]))||st.o.find(x=>x[1]<2&&!/^\(/.test(x[3]));
+      o=[text,0,15,w?w[3]:"That's not what I need to hear right now.",w&&w[4]?w[4]:"That line can push the caller further off the road. Acknowledge first, then a next step."];}
+    else if(st.good.test(text)) o=[text,2,best[2],best[3]];
+    else o=[text,1,5,st.mid,"Okay, but it could be stronger. Remember the goal for this caller.",best[0]];
+  }
+  S.log.push({k:"me",t:text});
+  S.pts+=o[1]; S.mood=Math.max(0,Math.min(100,S.mood+o[2]));
+  S.path.push((choice!=null?"opt":"own")+":"+o[1]+(choice==null?" «"+text+"»":""));
+  S.log.push({k:"th",t:o[3]});
+  if(o[1]<2&&o[4]) S.log.push({k:"coach",t:o[4],say:o[5]||st.o.find(x=>x[1]===2)[0]});
+  S.step++;
+  if(S.step>=c.steps.length){S.phase="ended";S.log.push({k:"sys",t:"Call ended."})}
+  else S.log.push({k:"th",t:c.steps[S.step].say});
+  render();
+}
+function hint(){
+  const c=CALLS[S.cur], st=c.steps[S.step], best=st.o.find(x=>x[1]===2);
+  S.hints++; S.log.push({k:"coach",goal:true,t:"This caller needs to feel heard and to get a clear next step. Keep it short and about the load.",say:best[0]}); render();
+}
+function hang(){
+  const c=CALLS[S.cur];
+  S.log.push({k:"me",t:"(You hang up.)"}); S.path.push("hung up at step "+(S.step+1));
+  S.log.push({k:"coach",t:c.type==="A"?"Ending a call is fine after strike 2 if insults continue. Note the time and the words, tell your team lead, and make sure the load is still followed up.":"Hanging up on a caller who isn't abusive is a fast way to lose the load."});
+  S.phase="ended"; render();
+}
+function guess(g){
+  const c=CALLS[S.cur], bonus=g===c.type?1:0;
+  const r={score:S.pts+bonus,max:9,guess:g,hints:S.hints};
+  S.results[c.id]=r; S.lastGuess=g; S.phase="debrief";
+  send({action:"result",name:S.user.name,email:S.user.email,call:S.cur+1,caller:TYPES[c.type].n+" "+c.who,guess:TYPES[g].n,
+        points:S.pts,bonus,score:r.score,max:r.max,hints:S.hints,seconds:Math.round((Date.now()-S.started)/1000),path:S.path.join(" | ")});
+  if(nextIndex()<0) send({action:"complete",name:S.user.name,email:S.user.email,total:total(),max:36});
+  render();
+}
+
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="login"){
+    const nm=$("#nm").value.trim(), em=$("#em").value.trim().toLowerCase();
+    if(nm.length<2){$("#er").textContent="Please enter your name.";return}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$("#er").textContent="Please enter a valid work email.";return}
+    if(S.user&&S.user.email!==em){S.results={}}
+    S.user={name:nm,email:em}; S.phase="idle";
+    send({action:"login",name:nm,email:em}); render();
+  }
+  if(e.target.id==="ownf"){const t=$("#own").value.trim(); if(t) reply(t,null);}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.id==="ready") startCall();
+  else if(b.id==="pick") pick();
+  else if(b.id==="decline"){S.phase="ring";const c=CALLS[S.cur];$("#view").querySelector(".note").textContent="It's ringing again… a dispatcher picks up every call.";}
+  else if(b.dataset.o!=null) reply(CALLS[S.cur].steps[S.step].o[+b.dataset.o][0],+b.dataset.o);
+  else if(b.id==="hint") hint();
+  else if(b.id==="hang") hang();
+  else if(b.id==="toGuess"){S.phase="guess";render()}
+  else if(b.dataset.g) guess(b.dataset.g);
+  else if(b.id==="nextCall"){S.phase="idle";render(); if(nextIndex()>=0) startCall()}
+  else if(b.id==="reset"){S.results={};S.phase="idle";render()}
+});
+setInterval(()=>{const d=new Date();$("#clock").textContent=d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")},10000);
+
+function boot(d){ if(d&&d.phase) S={...S,...d}; else load(); if(S.phase!=="login"&&!S.user) S.phase="login"; render(); }
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
