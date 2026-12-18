@@ -117,8 +117,8 @@ aside p{color:var(--mut);margin:8px 0 0;max-width:52ch}
 <script>
 {
 /* ===== SETTINGS ===== */
-const SCRIPT_URL = "";            // paste your Google Apps Script web app URL here
-const BONUS_PDF  = "bonus/Difficult-Calls-Field-Guide.pdf";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8YBQ6O3OEfUWiabScSDNe9NYQL_3MxmGe-smL42NMjUDXquEnKOY2FxgmwIeOb84bIw/exec";            // paste your Google Apps Script web app URL here
+const BONUS_PDF  = "Difficult-Calls-Field-Guide.pdf";
 
 const TYPES={U:{n:"Unhappy",c:"var(--amber)",need:"Hear it → details → solution"},A:{n:"Abusive",c:"var(--red)",need:"Find the level → hold the line"},I:{n:"Irritating",c:"var(--cyan)",need:"Set the plan → call first"}};
 const BAD=/calm down|not my (problem|load|department|job)|company policy|it'?s policy|why are you (screaming|shouting|yelling|talking)|recording|yesterday you|you should have|you should('ve)? (update|call|check)|are you there( yet)?\??$|are you at the place|stupid|idiot|shut up|report you|fire me|whatever|we have (100|a hundred|many|so many) drivers|i told you|pick up the phone|calm yourself|don'?t (shout|yell)/i;
@@ -247,7 +247,7 @@ function side(){
       <span class="sc" style="color:${r?"var(--green)":"var(--mut)"}">${r?r.score+"/"+r.max:"–"}</span></div>`}).join("");
   const done=CALLS.every(c=>S.results[c.id]);
   $("#bonus").innerHTML=done?`<div class="bonus"><p class="mono" style="margin:0">● SHIFT COMPLETE · BONUS UNLOCKED</p><h2>Difficult calls field guide</h2><p>Five exits, three callers, de-escalation moves and stress management. Save it and keep it by your desk.</p><a href="${BONUS_PDF}" download>Download the PDF</a></div>`:"";
-  $("#who").textContent=S.user?`Signed in as ${S.user.name} · ${S.user.email}`:"";
+  $("#who").innerHTML=S.user?`Signed in as ${esc(S.user.name)} · ${esc(S.user.email)} · <button id="signout" style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">Not you? Sign out</button>`:"";
 }
 
 /* ---------- views ---------- */
@@ -388,10 +388,11 @@ document.addEventListener("click",e=>{
   else if(b.dataset.g) guess(b.dataset.g);
   else if(b.id==="nextCall"){S.phase="idle";render(); if(nextIndex()>=0) startCall()}
   else if(b.id==="reset"){S.results={};S.phase="idle";render()}
+  else if(b.id==="signout"){try{localStorage.removeItem("wotl")}catch(_){} location.href=location.pathname}
 });
 setInterval(()=>{const d=new Date();$("#clock").textContent=d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")},10000);
 
-function boot(d){ if(d&&d.phase) S={...S,...d}; else load(); if(S.phase!=="login"&&!S.user) S.phase="login"; render(); }
+function boot(d){ if(/[?&]reset\b/.test(location.search)){try{localStorage.removeItem("wotl")}catch(_){} history.replaceState(null,"",location.pathname)} if(d&&d.phase) S={...S,...d}; else load(); if(S.phase!=="login"&&!S.user) S.phase="login"; render(); }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
 </script>
